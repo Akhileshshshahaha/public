@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Akhilesh's personal page with friends, workshops, and a few favorites.">
+  <link rel="icon" href="data:,">
   <title>Akhilesh's Corner</title>
   <style>
     :root {
@@ -141,8 +142,10 @@
   <main>
     <header class="hero" id="about">
       <h1>Akhilesh's Corner</h1>
-      <p>A personal page about friends, learning, and a few favorite things. Akhilesh enjoys learning new skills, treating people with respect, and helping friends.</p>
+      <p id="about-copy">A personal page about friends, learning, and a few favorite things. Akhilesh enjoys learning new skills, treating people with respect, and helping friends.</p>
     </header>
+
+    <p id="site-data-status" role="status" aria-live="polite" hidden></p>
 
     <section id="friends">
       <h2>Friends' results</h2>
@@ -151,7 +154,7 @@
           <thead>
             <tr><th scope="col">No.</th><th scope="col">Name</th><th scope="col">Result</th></tr>
           </thead>
-          <tbody>
+          <tbody id="friend-rows">
             <tr><td>101</td><td>Akhilesh 😇</td><td>87.8%</td></tr>
             <tr><td>102</td><td>Samiksha 😎</td><td>99.9%</td></tr>
             <tr><td>103</td><td>Arushi 😍</td><td>94.8%</td></tr>
@@ -175,7 +178,7 @@
           <thead>
             <tr><th scope="col">Skill</th><th scope="col">Days</th></tr>
           </thead>
-          <tbody>
+          <tbody id="workshop-rows">
             <tr><td>Communication skills</td><td>Monday and Wednesday</td></tr>
             <tr><td>Conversation skills</td><td>Friday and Saturday</td></tr>
           </tbody>
@@ -186,14 +189,14 @@
     <section id="favorites">
       <h2>Photo</h2>
       <figure>
-        <a href="WhatsApp%20Image%202026-12-04%20at%204.07.31%20PM%20(1).jpg">
-          <img src="WhatsApp%20Image%202026-12-04%20at%204.07.31%20PM%20(1).jpg" alt="A photo from Akhilesh's collection">
+        <a id="site-photo-link" href="WhatsApp%20Image%202026-12-04%20at%204.07.31%20PM%20(1).jpg">
+          <img id="site-photo" src="WhatsApp%20Image%202026-12-04%20at%204.07.31%20PM%20(1).jpg" alt="A photo from Akhilesh's collection">
         </a>
       </figure>
 
       <h2>Audio</h2>
-      <audio controls preload="metadata">
-        <source src="Akhilesh%20.mp3.m4a" type="audio/mp4">
+      <audio id="site-audio" controls preload="metadata">
+        <source id="site-audio-source" src="Akhilesh%20.mp3.m4a" type="audio/mp4">
         Your browser does not support audio playback.
       </audio>
     </section>
@@ -201,6 +204,9 @@
 
   <footer class="site-footer">
     <a href="mazak2.o.html">Explore the lists page</a>
+    <span aria-hidden="true"> · </span>
+    <a href="admin.html">Admin sign in</a>
   </footer>
+  <script type="module" src="site-public.js"></script>
 </body>
 </html>

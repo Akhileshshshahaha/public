@@ -1,1 +1,20 @@
-# public
+# Akhilesh's Corner
+
+The public pages are static GitHub Pages files. Supabase provides the live content store, email-link authentication, and public media storage. The public website can be read by anyone; changes are restricted in the database to the verified administrator address in `site-config.js` and `supabase/schema.sql`.
+
+## Enable live editing
+
+1. Create a Supabase project and open its SQL Editor.
+2. Run [`supabase/schema.sql`](supabase/schema.sql). It creates the public content row, read-only visitor access, administrator-only update policies, and a public media bucket whose uploads are administrator-only.
+3. In Supabase Authentication, invite `shahakhilesh856@gmail.com`. The admin login uses a verified email sign-in link and does not allow creating a user from the website.
+4. Set the Supabase **Site URL** and add this exact redirect URL under Authentication → URL Configuration:
+   `https://akhileshshshahaha.github.io/public/admin.html`
+5. In `site-config.js`, set `supabaseUrl` to the project's URL and `supabaseAnonKey` to its public anon key. Never put a `service_role` or secret key in this repository or browser code.
+6. Publish the changed files. GitHub Pages is configured to publish from `main` / `docs`; copy the site files and assets there as well as to the repository root.
+7. Open `https://akhileshshshahaha.github.io/public/admin.html`, request a sign-in link, and open the email link on the same device. Edit the forms and save; changes are then read live by the public pages.
+
+The site shows its bundled sample content until Supabase is configured. Uploaded photos and audio are public because they appear on the public website; only the administrator can upload them. Admin sessions are kept in the current browser tab.
+
+## Editable content
+
+The admin page edits the about text, friends' results, workshops, fruit and web-term lists, and photo/audio links or uploads. The lists page and main page read the same live content record.
