@@ -48,7 +48,7 @@ function createBlock(type) {
     video: { url: "", caption: "" },
     audio: { url: "" },
     form: { fields: [{ label: "Name", type: "text" }, { label: "Email", type: "email" }], email: "", submitLabel: "Send message" },
-    graphic: { symbol: "✳", text: "", color: "#f59e0b" },
+    graphic: { symbol: "✳", text: "", color: "#ff7a00" },
   };
   return { ...common, ...defaults[type] };
 }

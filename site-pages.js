@@ -124,7 +124,7 @@ function createMedia(block) {
 
 function createGraphic(block) {
   const graphic = element("div", "graphic-card");
-  graphic.style.setProperty("--block-accent", COLOR_PATTERN.test(block.color) ? block.color : "#f59e0b");
+  graphic.style.setProperty("--block-accent", COLOR_PATTERN.test(block.color) ? block.color : "#ff7a00");
   graphic.append(
     element("span", "graphic-symbol", text(block.symbol, "✳")),
     element("p", "graphic-copy", text(block.text)),
@@ -301,10 +301,10 @@ export function normalizeSiteContent(content = {}) {
       siteName: "Akhilesh Tech Hub",
       tagline: "A personal space · Always learning",
       footerText: "Made with curiosity by Akhilesh.",
-      accentColor: "#f59e0b",
-      backgroundColor: "#fff7ed",
-      surfaceColor: "#fffdf8",
-      textColor: "#3a2a12",
+      accentColor: "#ff7a00",
+      backgroundColor: "#fff3e6",
+      surfaceColor: "#fffaf4",
+      textColor: "#3d250f",
       ...content.branding,
     },
     pages,
