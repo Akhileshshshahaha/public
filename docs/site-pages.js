@@ -254,7 +254,7 @@ export function createPagesFromContent(content = {}) {
   const media = content.media || {};
   return {
     home: {
-      title: "Akhilesh’s corner of the web.",
+      title: "Mazak Zone",
       description: text(content.about, "A personal space for friends, learning, and a few favorites."),
       blocks: [
         {
