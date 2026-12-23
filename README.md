@@ -13,6 +13,10 @@ The public pages are static GitHub Pages files. Supabase provides the live conte
 6. Publish the changed files. GitHub Pages is configured to publish from `main` / `docs`; copy the site files, `site-pages.js`, `site-public.js`, `site-api.js`, `site-config.js`, and `site.css` there as well as to the repository root.
 7. Open `https://akhileshshshahaha.github.io/public/admin.html`, request a sign-in link, and open the email link on the same device. Edit the forms and save; changes are then read live by the public pages.
 
+## Email sign-in limit
+
+Supabase hosted projects expose email sending limits in the dashboard rather than in `schema.sql`. Open **Project Settings → Auth → Rate Limits** (or the equivalent **Authentication → Rate Limits** section), set the email/MFA sign-in limit to `10`, and save. Supabase commonly applies its email rate-limit slider as a per-hour value rather than a rolling 24-hour total; use a custom application-level queue or database counter if an exact 10 emails per day policy is required.
+
 The site shows its bundled sample content until Supabase is configured. Uploaded photos, videos, and audio are public because they appear on the public website; only the administrator can upload them. Admin sessions are kept in the current browser tab.
 
 ## Editable content

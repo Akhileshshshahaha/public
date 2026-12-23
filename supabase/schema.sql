@@ -63,6 +63,15 @@ values (
     "media": {
       "photoUrl":"https://akhileshshshahaha.github.io/public/WhatsApp%20Image%202026-12-04%20at%204.07.31%20PM%20(1).jpg",
       "audioUrl":"https://akhileshshshahaha.github.io/public/Akhilesh%20.mp3.m4a"
+    },
+    "branding": {
+      "siteName":"Akhilesh Tech Hub",
+      "tagline":"A personal space · Always learning",
+      "footerText":"Made with curiosity by Akhilesh.",
+      "accentColor":"#f59e0b",
+      "backgroundColor":"#fff7ed",
+      "surfaceColor":"#fffdf8",
+      "textColor":"#3a2a12"
     }
   }
   $content$::jsonb

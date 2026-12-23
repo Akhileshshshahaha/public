@@ -2,15 +2,15 @@
   color-scheme: light;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: var(--ink, #17201d);
-  background: var(--page-background, #f3f5ef);
+  background: var(--page-background, #fff7ed);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  --ink: #17201d;
-  --muted: #65706a;
-  --line: #dce2d9;
-  --surface: #fff;
-  --accent: #c9f36a;
-  --deep: #111a17;
+  --ink: #3a2a12;
+  --muted: #806c50;
+  --line: #ecdab8;
+  --surface: #fffdf8;
+  --accent: #f59e0b;
+  --deep: #2f210d;
   --radius: 1.25rem;
 }
 
@@ -33,7 +33,7 @@ audio:focus-visible,
 button:focus-visible,
 input:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid #6b9c24;
+  outline: 3px solid #d97706;
   outline-offset: 3px;
 }
 
@@ -99,7 +99,7 @@ textarea:focus-visible {
 
 .site-nav a:hover,
 .footer-links a:hover {
-  color: #557d1c;
+  color: #b45309;
 }
 
 .page-main {
@@ -142,7 +142,7 @@ textarea:focus-visible {
 .eyebrow,
 .section-kicker {
   margin: 0 0 .85rem;
-  color: #83a53d;
+  color: #c77812;
   font-size: .75rem;
   font-weight: 800;
   letter-spacing: .16em;
@@ -197,7 +197,7 @@ button {
 .button-link:hover,
 button:hover {
   transform: translateY(-2px);
-  background: #d8ff88;
+  background: #fbbf24;
 }
 
 .button-link.secondary {
@@ -379,7 +379,7 @@ audio {
 }
 
 .list-card li::marker {
-  color: #789b36;
+  color: #d97706;
   font-weight: 750;
 }
 
@@ -421,7 +421,7 @@ audio {
 }
 
 .page-block li::marker {
-  color: var(--block-accent, #789b36);
+  color: var(--block-accent, #d97706);
 }
 
 .page-block figure {
@@ -532,7 +532,7 @@ audio {
 .back-link {
   display: inline-flex;
   margin-bottom: 1.2rem;
-  color: #557d1c;
+  color: #b45309;
   font-weight: 750;
   text-decoration: none;
 }
