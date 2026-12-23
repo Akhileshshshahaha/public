@@ -68,10 +68,10 @@ values (
       "siteName":"Akhilesh Tech Hub",
       "tagline":"A personal space · Always learning",
       "footerText":"Made with curiosity by Akhilesh.",
-      "accentColor":"#ff7a00",
-      "backgroundColor":"#fff3e6",
-      "surfaceColor":"#fffaf4",
-      "textColor":"#3d250f"
+      "accentColor":"#eab308",
+      "backgroundColor":"#fffbea",
+      "surfaceColor":"#fffef3",
+      "textColor":"#3d3510"
     }
   }
   $content$::jsonb
