@@ -202,15 +202,20 @@ export async function uploadSiteMedia(file, kind) {
   if (!(file instanceof File) || file.size === 0) {
     throw new Error("Choose a non-empty file to upload.");
   }
-  if (file.size > 20 * 1024 * 1024) {
-    throw new Error("Files must be 20 MB or smaller.");
+  const mediaTypes = { photo: "image/", image: "image/", video: "video/", audio: "audio/" };
+  const expectedType = mediaTypes[kind];
+  if (!expectedType) {
+    throw new Error("Choose image, video, or audio media.");
   }
-  const expectedType = kind === "photo" ? "image/" : "audio/";
+  if (file.size > 50 * 1024 * 1024) {
+    throw new Error("Files must be 50 MB or smaller.");
+  }
   if (!file.type.startsWith(expectedType)) {
     throw new Error(`Choose a valid ${kind} file.`);
   }
   const extension = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
-  const objectPath = `${kind}/${crypto.randomUUID()}.${extension}`;
+  const mediaKind = kind === "photo" ? "image" : kind;
+  const objectPath = `${mediaKind}/${crypto.randomUUID()}.${extension}`;
   const encodedPath = objectPath.split("/").map(encodeURIComponent).join("/");
   await apiRequest(`/storage/v1/object/site-media/${encodedPath}`, {
     method: "POST",

@@ -10,11 +10,13 @@ The public pages are static GitHub Pages files. Supabase provides the live conte
 4. Set the Supabase **Site URL** and add this exact redirect URL under Authentication → URL Configuration:
    `https://akhileshshshahaha.github.io/public/admin.html`
 5. In `site-config.js`, set `supabaseUrl` to the project's URL and `supabaseAnonKey` to its public anon key. Never put a `service_role` or secret key in this repository or browser code.
-6. Publish the changed files. GitHub Pages is configured to publish from `main` / `docs`; copy the site files and assets there as well as to the repository root.
+6. Publish the changed files. GitHub Pages is configured to publish from `main` / `docs`; copy the site files, `site-pages.js`, `site-public.js`, `site-api.js`, `site-config.js`, and `site.css` there as well as to the repository root.
 7. Open `https://akhileshshshahaha.github.io/public/admin.html`, request a sign-in link, and open the email link on the same device. Edit the forms and save; changes are then read live by the public pages.
 
-The site shows its bundled sample content until Supabase is configured. Uploaded photos and audio are public because they appear on the public website; only the administrator can upload them. Admin sessions are kept in the current browser tab.
+The site shows its bundled sample content until Supabase is configured. Uploaded photos, videos, and audio are public because they appear on the public website; only the administrator can upload them. Admin sessions are kept in the current browser tab.
 
 ## Editable content
 
-The admin page edits the about text, friends' results, workshops, fruit and web-term lists, and photo/audio links or uploads. The lists page and main page read the same live content record.
+The admin page includes a page builder for the home and lists pages. The verified admin can add, remove, reorder, and edit text, tables, lists, definitions, image/video/audio, contact-form, and graphic sections; set section animations; and adjust site name, tagline, footer, and colors. Media can be uploaded (50 MB maximum) or set by public HTTP(S) URL. Visitor contact forms open the visitor's email app with the entered details; they do not store or send submissions through the site. Public pages render this content from the same Supabase record.
+
+The published docs copy must include `site-pages.js` as well as the existing JavaScript modules; both copies of `site.css` and the page files should be kept in sync.

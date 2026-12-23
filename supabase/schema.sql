@@ -70,9 +70,9 @@ values (
 on conflict (id) do nothing;
 
 insert into storage.buckets (id, name, public, file_size_limit)
-values ('site-media', 'site-media', true, 20971520)
+values ('site-media', 'site-media', true, 52428800)
 on conflict (id) do update
-set public = true, file_size_limit = 20971520;
+set public = true, file_size_limit = 52428800;
 
 drop policy if exists "site media is publicly readable" on storage.objects;
 create policy "site media is publicly readable"

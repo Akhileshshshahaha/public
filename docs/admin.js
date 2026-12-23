@@ -1,4 +1,5 @@
 import {
+  getPublicContent,
   initializeAdminSession,
   isSupabaseConfigured,
   requestAdminMagicLink,
@@ -6,8 +7,8 @@ import {
   signOutAdmin,
   SITE_CONFIG,
   uploadSiteMedia,
-  getPublicContent,
 } from "./site-api.js";
+import { normalizeSiteContent } from "./site-pages.js";
 
 const loginPanel = document.querySelector("#login-panel");
 const editorPanel = document.querySelector("#editor-panel");
@@ -16,38 +17,259 @@ const loginStatus = document.querySelector("#login-status");
 const editorStatus = document.querySelector("#editor-status");
 const contentForm = document.querySelector("#content-form");
 const saveButton = document.querySelector("#save-content");
+const pageSelect = document.querySelector("#page-select");
+const pageTitle = document.querySelector("#page-title");
+const pageDescription = document.querySelector("#page-description");
+const blockList = document.querySelector("#block-list");
+
+let siteContent = null;
+let editingPages = null;
 
 function showStatus(target, message) {
   target.textContent = message;
 }
 
-function parseLines(value, fieldNames, fieldLabel) {
-  const lines = value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  return lines.map((line, index) => {
-    const values = line.split("|").map((part) => part.trim());
-    if (values.length !== fieldNames.length || values.some((part) => !part)) {
-      throw new Error(`${fieldLabel}, line ${index + 1}: use ${fieldNames.length} non-empty fields separated by |.`);
+function createBlock(type) {
+  const common = {
+    id: `block-${crypto.randomUUID()}`,
+    type,
+    heading: "",
+    kicker: "",
+    navLabel: "",
+    summary: "",
+    animation: "fade-up",
+  };
+  const defaults = {
+    text: { text: "" },
+    table: { headers: ["Column 1", "Column 2"], rows: [["", ""]] },
+    list: { items: [], ordered: false },
+    definitions: { items: [] },
+    image: { url: "", alt: "", caption: "" },
+    video: { url: "", caption: "" },
+    audio: { url: "" },
+    form: { fields: [{ label: "Name", type: "text" }, { label: "Email", type: "email" }], email: "", submitLabel: "Send message" },
+    graphic: { symbol: "✳", text: "", color: "#c9f36a" },
+  };
+  return { ...common, ...defaults[type] };
+}
+
+function parseLines(value) {
+  return value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+}
+
+function parseDelimited(value, fieldCount, label, { allowEmpty = false } = {}) {
+  return parseLines(value).map((line, index) => {
+    const fields = line.split("|").map((field) => field.trim());
+    if (fields.length !== fieldCount || (!allowEmpty && fields.some((field) => !field))) {
+      throw new Error(`${label}, line ${index + 1}: use ${fieldCount} fields separated by |.`);
     }
-    return Object.fromEntries(fieldNames.map((fieldName, fieldIndex) => [fieldName, values[fieldIndex]]));
+    return fields;
   });
 }
 
-function formatLines(items, fieldNames) {
-  return (Array.isArray(items) ? items : [])
-    .map((item) => fieldNames.map((fieldName) => item?.[fieldName] || "").join(" | "))
-    .join("\n");
+function serializeBlockValue(block, key) {
+  if (key === "headers") return typeof block.headers === "string" ? block.headers : (block.headers || []).join(" | ");
+  if (key === "rows") {
+    return typeof block.rows === "string" ? block.rows : (block.rows || []).map((row) => row.join(" | ")).join("\n");
+  }
+  if (key === "items" && block.type === "list") {
+    return typeof block.items === "string" ? block.items : (block.items || []).join("\n");
+  }
+  if (key === "items" && block.type === "definitions") {
+    return typeof block.items === "string"
+      ? block.items
+      : (block.items || []).map((item) => `${item.term || ""} | ${item.definition || ""}`).join("\n");
+  }
+  if (key === "fields") {
+    return typeof block.fields === "string"
+      ? block.fields
+      : (block.fields || []).map((field) => `${field.label || ""} | ${field.type || "text"}`).join("\n");
+  }
+  return block[key] ?? "";
 }
 
-function populateEditor(content) {
-  document.querySelector("#about").value = content.about || "";
-  document.querySelector("#friends").value = formatLines(content.friends, ["number", "name", "result"]);
-  document.querySelector("#workshops").value = formatLines(content.workshops, ["skill", "days"]);
-  document.querySelector("#fruits").value = Array.isArray(content.lists?.fruits)
-    ? content.lists.fruits.join("\n")
-    : "";
-  document.querySelector("#terms").value = formatLines(content.lists?.terms, ["term", "definition"]);
-  document.querySelector("#photo-url").value = content.media?.photoUrl || "";
-  document.querySelector("#audio-url").value = content.media?.audioUrl || "";
+function blockFields(block) {
+  const fields = [{ key: "heading", label: "Section heading" }];
+  if (block.type !== "graphic" && block.type !== "audio") {
+    fields.push({ key: "kicker", label: "Small label" });
+  }
+  fields.push({ key: "navLabel", label: "Navigation link label (optional)" });
+  fields.push({ key: "summary", label: "Supporting text (optional)" });
+
+  if (block.type === "text") fields.push({ key: "text", label: "Text", multiline: true });
+  if (block.type === "table") {
+    fields.push(
+      { key: "headers", label: "Column headings (separate columns with |)" },
+      { key: "rows", label: "Table rows (one row per line; separate cells with |)", multiline: true },
+    );
+  }
+  if (block.type === "list") {
+    fields.push({ key: "items", label: "List items (one per line)", multiline: true });
+  }
+  if (block.type === "definitions") {
+    fields.push({ key: "items", label: "Definitions (one per line: term | meaning)", multiline: true });
+  }
+  if (["image", "video", "audio"].includes(block.type)) {
+    fields.push({ key: "url", label: `${block.type[0].toUpperCase()}${block.type.slice(1)} URL`, type: "url" });
+    fields.push({ key: "upload", label: `Or upload ${block.type}`, type: "file", accept: block.type });
+    if (block.type === "image") fields.push({ key: "alt", label: "Image description" });
+    if (block.type !== "audio") fields.push({ key: "caption", label: "Caption" });
+    if (block.type === "video") {
+      fields.push({ key: "hint", label: "Tip", readonly: "Use a public MP4 or WebM URL. Uploaded videos are limited to 50 MB." });
+    }
+  }
+  if (block.type === "form") {
+    fields.push(
+      { key: "fields", label: "Form fields (one per line: label | text, email, tel, or textarea)", multiline: true },
+      { key: "email", label: "Send to email", type: "email" },
+      { key: "submitLabel", label: "Button text" },
+      { key: "hint", label: "Tip", readonly: "On submit, the visitor's email app opens with the form details ready to send." },
+    );
+  }
+  if (block.type === "graphic") {
+    fields.push(
+      { key: "symbol", label: "Graphic symbol or emoji" },
+      { key: "text", label: "Graphic text", multiline: true },
+      { key: "color", label: "Graphic color", type: "color" },
+    );
+  }
+  fields.push({
+    key: "animation",
+    label: "Animation",
+    type: "select",
+    options: [["none", "None"], ["fade-up", "Fade in and rise"], ["float", "Float"], ["pulse", "Pulse"]],
+  });
+  return fields;
+}
+
+function makeField(block, field) {
+  const label = document.createElement("label");
+  label.textContent = field.label;
+  if (field.readonly) {
+    const hint = document.createElement("span");
+    hint.className = "file-help";
+    hint.textContent = field.readonly;
+    return hint;
+  }
+  let input;
+  if (field.type === "select") {
+    input = document.createElement("select");
+    for (const [value, name] of field.options) {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = name;
+      input.append(option);
+    }
+  } else if (field.multiline) {
+    input = document.createElement("textarea");
+    input.rows = field.key === "text" ? 4 : 5;
+  } else {
+    input = document.createElement("input");
+    input.type = field.type || "text";
+    if (field.accept) input.accept = `${field.accept}/*`;
+    if (field.type === "file") input.dataset.fileType = field.accept;
+  }
+  input.value = field.type === "file" ? "" : serializeBlockValue(block, field.key);
+  input.dataset.blockId = block.id;
+  input.dataset.property = field.key;
+  if (field.key === "heading") input.maxLength = 140;
+  label.append(input);
+  return label;
+}
+
+function renderBlocks() {
+  const page = editingPages[pageSelect.value];
+  blockList.replaceChildren();
+  for (const [index, block] of page.blocks.entries()) {
+    const card = document.createElement("article");
+    card.className = "block-card";
+    const header = document.createElement("div");
+    header.className = "block-card-header";
+    const title = document.createElement("strong");
+    title.textContent = `${index + 1}. ${block.type[0].toUpperCase()}${block.type.slice(1)} section`;
+    const controls = document.createElement("div");
+    controls.className = "block-controls";
+    for (const [action, label] of [["up", "↑"], ["down", "↓"], ["remove", "Remove"]]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = action === "remove" ? "quiet-button remove-block" : "quiet-button";
+      button.textContent = label;
+      button.setAttribute("aria-label", action === "up" ? "Move section up" : action === "down" ? "Move section down" : "Remove section");
+      button.dataset.action = action;
+      button.dataset.blockId = block.id;
+      button.disabled = (action === "up" && index === 0) || (action === "down" && index === page.blocks.length - 1);
+      controls.append(button);
+    }
+    const typeLabel = document.createElement("label");
+    typeLabel.textContent = "Section type";
+    const typeSelect = document.createElement("select");
+    typeSelect.dataset.action = "change-type";
+    typeSelect.dataset.blockId = block.id;
+    for (const type of ["text", "table", "list", "definitions", "image", "video", "audio", "form", "graphic"]) {
+      const option = document.createElement("option");
+      option.value = type;
+      option.textContent = type[0].toUpperCase() + type.slice(1);
+      option.selected = type === block.type;
+      typeSelect.append(option);
+    }
+    typeLabel.append(typeSelect);
+    controls.append(typeLabel);
+    header.append(title, controls);
+    card.append(header);
+    const fields = document.createElement("div");
+    fields.className = "builder-field-grid";
+    for (const field of blockFields(block)) fields.append(makeField(block, field));
+    card.append(fields);
+    blockList.append(card);
+  }
+}
+
+function savePageFields() {
+  const page = editingPages[pageSelect.value];
+  page.title = pageTitle.value.trim();
+  page.description = pageDescription.value.trim();
+}
+
+function renderPageEditor() {
+  const page = editingPages[pageSelect.value];
+  pageTitle.value = page.title || "";
+  pageDescription.value = page.description || "";
+  renderBlocks();
+}
+
+function parseBlockEditor(block) {
+  if (block.type === "table") {
+    block.headers = parseLines(serializeBlockValue(block, "headers"))
+      .flatMap((line) => line.split("|").map((item) => item.trim()).filter(Boolean));
+    if (!block.headers.length) throw new Error("A table needs at least one column heading.");
+    block.rows = parseLines(serializeBlockValue(block, "rows")).map((line, index) => {
+      const cells = line.split("|").map((cell) => cell.trim());
+      if (cells.length !== block.headers.length) {
+        throw new Error(`Table row ${index + 1} needs ${block.headers.length} cells separated by |.`);
+      }
+      return cells;
+    });
+  } else if (block.type === "list") {
+    block.items = parseLines(serializeBlockValue(block, "items"));
+  } else if (block.type === "definitions") {
+    block.items = parseDelimited(serializeBlockValue(block, "items"), 2, "Definitions")
+      .map(([term, definition]) => ({ term, definition }));
+  } else if (block.type === "form") {
+    block.fields = parseDelimited(serializeBlockValue(block, "fields"), 2, "Form fields")
+      .map(([label, type]) => ({ label, type }));
+    const allowed = new Set(["text", "email", "tel", "textarea"]);
+    if (block.fields.some((field) => !allowed.has(field.type))) {
+      throw new Error("Form field types must be text, email, tel, or textarea.");
+    }
+    if (block.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(block.email)) {
+      throw new Error("Enter a valid email address for the form.");
+    }
+  }
+
+  if (["image", "video", "audio"].includes(block.type) && block.url) {
+    block.url = validateMediaUrl(block.url, `${block.type} URL`);
+  }
+  return block;
 }
 
 function validateMediaUrl(value, label) {
@@ -65,44 +287,38 @@ function validateMediaUrl(value, label) {
   return url.href;
 }
 
-function buildContent() {
-  const friends = parseLines(
-    document.querySelector("#friends").value,
-    ["number", "name", "result"],
-    "Friends",
-  );
-  const friendNumbers = friends.map((friend) => friend.number);
-  if (new Set(friendNumbers).size !== friendNumbers.length) {
-    throw new Error("Friend numbers must be unique.");
-  }
-
-  const workshops = parseLines(
-    document.querySelector("#workshops").value,
-    ["skill", "days"],
-    "Workshops",
-  );
-  const terms = parseLines(
-    document.querySelector("#terms").value,
-    ["term", "definition"],
-    "Web terms",
-  );
-  const fruits = document.querySelector("#fruits").value
-    .split(/\r?\n/)
-    .map((fruit) => fruit.trim())
-    .filter(Boolean);
-  const about = document.querySelector("#about").value.trim();
-  if (!about) throw new Error("About text cannot be empty.");
-
-  return {
-    about,
-    friends,
-    workshops,
-    lists: { fruits, terms },
-    media: {
-      photoUrl: validateMediaUrl(document.querySelector("#photo-url").value, "Photo URL"),
-      audioUrl: validateMediaUrl(document.querySelector("#audio-url").value, "Audio URL"),
-    },
+function collectContent() {
+  savePageFields();
+  const branding = {
+    siteName: document.querySelector("#site-name").value.trim(),
+    tagline: document.querySelector("#site-tagline").value.trim(),
+    footerText: document.querySelector("#footer-text").value.trim(),
+    accentColor: document.querySelector("#accent-color").value,
+    backgroundColor: document.querySelector("#background-color").value,
+    surfaceColor: document.querySelector("#surface-color").value,
+    textColor: document.querySelector("#text-color").value,
   };
+  if (!branding.siteName) throw new Error("Website name cannot be empty.");
+  for (const page of Object.values(editingPages)) {
+    if (!page.title?.trim()) throw new Error("Every page needs a title.");
+    page.blocks = page.blocks.map(parseBlockEditor);
+  }
+  return { ...siteContent, branding, pages: editingPages };
+}
+
+function populateEditor(rawContent) {
+  siteContent = normalizeSiteContent(rawContent);
+  editingPages = JSON.parse(JSON.stringify(siteContent.pages));
+  const { branding } = siteContent;
+  document.querySelector("#site-name").value = branding.siteName;
+  document.querySelector("#site-tagline").value = branding.tagline;
+  document.querySelector("#footer-text").value = branding.footerText;
+  document.querySelector("#accent-color").value = branding.accentColor;
+  document.querySelector("#background-color").value = branding.backgroundColor;
+  document.querySelector("#surface-color").value = branding.surfaceColor;
+  document.querySelector("#text-color").value = branding.textColor;
+  pageSelect.value = "home";
+  renderPageEditor();
 }
 
 function showEditor(user) {
@@ -112,8 +328,7 @@ function showEditor(user) {
 }
 
 async function loadEditor() {
-  const content = await getPublicContent();
-  populateEditor(content);
+  populateEditor(await getPublicContent());
 }
 
 document.querySelector("#login-email").value = SITE_CONFIG.adminEmail;
@@ -137,6 +352,56 @@ if (!isSupabaseConfigured()) {
     showStatus(loginStatus, error.message);
   }
 }
+
+pageSelect.addEventListener("change", () => {
+  savePageFields();
+  renderPageEditor();
+});
+
+document.querySelector("#add-block").addEventListener("click", () => {
+  const page = editingPages[pageSelect.value];
+  page.blocks.push(createBlock(document.querySelector("#new-block-type").value));
+  renderBlocks();
+  blockList.lastElementChild?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+});
+
+blockList.addEventListener("input", (event) => {
+  const { blockId, property } = event.target.dataset;
+  if (!blockId || !property || property === "upload") return;
+  const block = editingPages[pageSelect.value].blocks.find((item) => item.id === blockId);
+  if (!block) return;
+  block[property] = event.target.type === "checkbox" ? event.target.checked : event.target.value;
+});
+
+blockList.addEventListener("change", (event) => {
+  const control = event.target;
+  const blockId = control.dataset.blockId;
+  if (!blockId) return;
+  const page = editingPages[pageSelect.value];
+  const index = page.blocks.findIndex((item) => item.id === blockId);
+  if (index < 0) return;
+  if (control.dataset.action === "change-type") {
+    page.blocks[index] = { ...createBlock(control.value), id: blockId };
+    renderBlocks();
+    return;
+  }
+  const { property } = control.dataset;
+  if (property && property !== "upload") {
+    page.blocks[index][property] = control.type === "checkbox" ? control.checked : control.value;
+  }
+});
+
+blockList.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-action]");
+  if (!button) return;
+  const blocks = editingPages[pageSelect.value].blocks;
+  const index = blocks.findIndex((block) => block.id === button.dataset.blockId);
+  if (index < 0) return;
+  if (button.dataset.action === "remove") blocks.splice(index, 1);
+  if (button.dataset.action === "up" && index > 0) [blocks[index - 1], blocks[index]] = [blocks[index], blocks[index - 1]];
+  if (button.dataset.action === "down" && index < blocks.length - 1) [blocks[index + 1], blocks[index]] = [blocks[index], blocks[index + 1]];
+  renderBlocks();
+});
 
 document.querySelector("#login-form").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -169,23 +434,27 @@ document.querySelector("#sign-out").addEventListener("click", async () => {
 contentForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   saveButton.disabled = true;
-  showStatus(editorStatus, "Saving website changes…");
+  showStatus(editorStatus, "Publishing website changes…");
   try {
-    const content = buildContent();
-    const photoFile = document.querySelector("#photo-file").files[0];
-    const audioFile = document.querySelector("#audio-file").files[0];
-    if (photoFile) {
-      content.media.photoUrl = await uploadSiteMedia(photoFile, "photo");
-      document.querySelector("#photo-url").value = content.media.photoUrl;
-    }
-    if (audioFile) {
-      content.media.audioUrl = await uploadSiteMedia(audioFile, "audio");
-      document.querySelector("#audio-url").value = content.media.audioUrl;
+    const content = collectContent();
+    for (const page of Object.values(content.pages)) {
+      for (const block of page.blocks) {
+        const fileInput = blockList.querySelector(`[data-block-id="${CSS.escape(block.id)}"][data-property="upload"]`);
+        const file = fileInput?.files?.[0];
+        if (file) {
+          block.url = await uploadSiteMedia(file, block.type);
+          const urlInput = fileInput.closest(".block-card")?.querySelector('[data-property="url"]');
+          if (urlInput) urlInput.value = block.url;
+          fileInput.value = "";
+        }
+      }
     }
     await saveSiteContent(content);
-    showStatus(editorStatus, "Changes saved. The public website now shows the updated content.");
+    siteContent = content;
+    editingPages = JSON.parse(JSON.stringify(content.pages));
+    showStatus(editorStatus, "Published. Your website now shows the updated pages and sections.");
   } catch (error) {
-    showStatus(editorStatus, `Changes were not saved: ${error.message}`);
+    showStatus(editorStatus, `Changes were not published: ${error.message}`);
   } finally {
     saveButton.disabled = false;
   }
