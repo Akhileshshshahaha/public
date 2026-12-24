@@ -47,6 +47,8 @@ function createBlock(type) {
     image: { url: "", alt: "", caption: "" },
     video: { url: "", caption: "" },
     audio: { url: "" },
+    pdf: { url: "", label: "PDF document", description: "" },
+    file: { url: "", label: "Download file", description: "" },
     form: { fields: [{ label: "Name", type: "text" }, { label: "Email", type: "email" }], email: "", submitLabel: "Send message" },
     graphic: { symbol: "✳", text: "", color: "#eab308" },
   };
@@ -109,9 +111,28 @@ function blockFields(block) {
   if (block.type === "definitions") {
     fields.push({ key: "items", label: "Definitions (one per line: term | meaning)", multiline: true });
   }
-  if (["image", "video", "audio"].includes(block.type)) {
+  if (["image", "video", "audio", "pdf", "file"].includes(block.type)) {
     fields.push({ key: "url", label: `${block.type[0].toUpperCase()}${block.type.slice(1)} URL`, type: "url" });
-    fields.push({ key: "upload", label: `Or upload ${block.type}`, type: "file", accept: block.type });
+    fields.push({
+      key: "upload",
+      label: `Or upload ${block.type}`,
+      type: "file",
+      accept: block.type === "pdf" ? ".pdf,application/pdf" : block.type === "file" ? ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.txt,application/*" : block.type,
+    });
+    if (block.type === "pdf") {
+      fields.push(
+        { key: "label", label: "PDF title" },
+        { key: "description", label: "PDF description", multiline: true },
+        { key: "hint", label: "Tip", readonly: "Uploaded PDFs are limited to 50 MB." },
+      );
+    }
+    if (block.type === "file") {
+      fields.push(
+        { key: "label", label: "File title" },
+        { key: "description", label: "File description", multiline: true },
+        { key: "hint", label: "Tip", readonly: "Upload PDFs, documents, archives, spreadsheets, or other files up to 50 MB." },
+      );
+    }
     if (block.type === "image") fields.push({ key: "alt", label: "Image description" });
     if (block.type !== "audio") fields.push({ key: "caption", label: "Caption" });
     if (block.type === "video") {
@@ -166,7 +187,11 @@ function makeField(block, field) {
   } else {
     input = document.createElement("input");
     input.type = field.type || "text";
-    if (field.accept) input.accept = `${field.accept}/*`;
+    if (field.accept) {
+      input.accept = field.accept.includes(",") || field.accept.includes(".")
+        ? field.accept
+        : `${field.accept}/*`;
+    }
     if (field.type === "file") input.dataset.fileType = field.accept;
   }
   input.value = field.type === "file" ? "" : serializeBlockValue(block, field.key);
@@ -205,7 +230,7 @@ function renderBlocks() {
     const typeSelect = document.createElement("select");
     typeSelect.dataset.action = "change-type";
     typeSelect.dataset.blockId = block.id;
-    for (const type of ["text", "table", "list", "definitions", "image", "video", "audio", "form", "graphic"]) {
+    for (const type of ["text", "table", "list", "definitions", "image", "video", "audio", "pdf", "file", "form", "graphic"]) {
       const option = document.createElement("option");
       option.value = type;
       option.textContent = type[0].toUpperCase() + type.slice(1);
@@ -266,7 +291,7 @@ function parseBlockEditor(block) {
     }
   }
 
-  if (["image", "video", "audio"].includes(block.type) && block.url) {
+  if (["image", "video", "audio", "pdf", "file"].includes(block.type) && block.url) {
     block.url = validateMediaUrl(block.url, `${block.type} URL`);
   }
   return block;

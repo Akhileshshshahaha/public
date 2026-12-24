@@ -202,15 +202,28 @@ export async function uploadSiteMedia(file, kind) {
   if (!(file instanceof File) || file.size === 0) {
     throw new Error("Choose a non-empty file to upload.");
   }
-  const mediaTypes = { photo: "image/", image: "image/", video: "video/", audio: "audio/" };
+  const mediaTypes = {
+    photo: "image/",
+    image: "image/",
+    video: "video/",
+    audio: "audio/",
+    pdf: "application/pdf",
+    file: null,
+  };
   const expectedType = mediaTypes[kind];
-  if (!expectedType) {
-    throw new Error("Choose image, video, or audio media.");
+  if (expectedType === undefined) {
+    throw new Error("Choose image, video, audio, PDF, or file media.");
   }
   if (file.size > 50 * 1024 * 1024) {
     throw new Error("Files must be 50 MB or smaller.");
   }
-  if (!file.type.startsWith(expectedType)) {
+  if (kind === "pdf" && file.type !== "application/pdf") {
+    throw new Error("Choose a valid PDF file.");
+  }
+  if (kind === "file" && file.type === "") {
+    throw new Error("Choose a file with a supported MIME type.");
+  }
+  if (expectedType && !expectedType.startsWith("application/") && !file.type.startsWith(expectedType)) {
     throw new Error(`Choose a valid ${kind} file.`);
   }
   const extension = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";

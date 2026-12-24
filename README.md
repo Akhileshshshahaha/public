@@ -21,6 +21,6 @@ The site shows its bundled sample content until Supabase is configured. Uploaded
 
 ## Editable content
 
-The admin page includes a page builder for the home and lists pages. The verified admin can add, remove, reorder, and edit text, tables, lists, definitions, image/video/audio, contact-form, and graphic sections; set section animations; and adjust site name, tagline, footer, and colors. Media can be uploaded (50 MB maximum) or set by public HTTP(S) URL. Visitor contact forms open the visitor's email app with the entered details; they do not store or send submissions through the site. Public pages render this content from the same Supabase record.
+The admin page includes a page builder for the home and lists pages. The verified admin can add, remove, reorder, and edit text, tables, lists, definitions, image/video/audio/PDF/file, contact-form, and graphic sections; set section animations; and adjust site name, tagline, footer, and colors. Media and files can be uploaded (50 MB maximum) or set by public HTTP(S) URL. PDF and file sections appear as downloadable cards. Visitor contact forms open the visitor's email app with the entered details; they do not store or send submissions through the site. Public pages render this content from the same Supabase record.
 
 The published docs copy must include `site-pages.js` as well as the existing JavaScript modules; both copies of `site.css` and the page files should be kept in sync.

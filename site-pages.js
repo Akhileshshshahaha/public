@@ -1,4 +1,4 @@
-const BLOCK_TYPES = new Set(["text", "table", "list", "definitions", "image", "video", "audio", "form", "graphic"]);
+const BLOCK_TYPES = new Set(["text", "table", "list", "definitions", "image", "video", "audio", "file", "pdf", "form", "graphic"]);
 const ANIMATIONS = new Set(["none", "fade-up", "float", "pulse"]);
 const COLOR_PATTERN = /^#[\da-f]{6}$/i;
 
@@ -115,6 +115,25 @@ function createMedia(block) {
     if (block.caption) video.setAttribute("aria-label", text(block.caption));
     return video;
   }
+  if (block.type === "pdf" || block.type === "file") {
+    const card = element("div", "file-download-card");
+    card.append(
+      element("span", "file-symbol", block.type === "pdf" ? "PDF" : "FILE"),
+      element("div", "file-details"),
+    );
+    const details = card.querySelector(".file-details");
+    details.append(
+      element("strong", "", text(block.label, block.type === "pdf" ? "PDF document" : "Download file")),
+      element("span", "", text(block.description, "Open or download the attached file.")),
+    );
+    const link = element("a", "file-download-link", "Open file");
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.download = "";
+    card.append(link);
+    return card;
+  }
   const audio = document.createElement("audio");
   audio.controls = true;
   audio.preload = "metadata";
@@ -162,7 +181,7 @@ function createBlock(block) {
     section.append(list);
   } else if (type === "definitions") {
     section.append(createDefinitions(block));
-  } else if (["image", "video", "audio"].includes(type)) {
+  } else if (["image", "video", "audio", "pdf", "file"].includes(type)) {
     section.append(createMedia(block));
   } else if (type === "form") {
     section.append(createForm(block));
